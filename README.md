@@ -74,7 +74,7 @@ Launch `tkdr-nx.nro` from **hbmenu in title override mode** (hold `R` while open
 
 Special thanks to **gasparegas** for creating [tkdr-recomp](https://github.com/gasparegas/tkdr-recomp), the static MIPS-to-C recompiler and PSP HLE runtime this port is built on.
 
-- **Erikssen** — Nintendo Switch homebrew port, GPU TnL / OpenGL ES 3.2 optimizations, local 2-player VS, native `ZL`/`ZR` and per-player controller profiles, playable Jinpachi, Tekken 5 stage/music integration, BC7 texture pipeline, and cross-platform local builder.
+- **Erikssen04** — Nintendo Switch homebrew port, GPU TnL / OpenGL ES 3.2 optimizations, local 2-player VS, native `ZL`/`ZR` and per-player controller profiles, playable Jinpachi, Tekken 5 stage/music integration, BC7 texture pipeline, and cross-platform local builder.
 - **devkitPro** — `devkitA64`, `libnx`, and Switch portlibs (`SDL2`, Mesa `GLESv2`/`EGL`, `FFmpeg`).
 - **PPSSPP & RPCS3** — PSP system call NID documentation (`recomp/nids.json`), standalone ATRAC3/ATRAC3+ decoder origin, and community tools used by players to dump/decrypt their own legal PSP and PS3 copies.
 - **Third-party libraries** — ImGui (Omar Cornut), `stb` (Sean Barrett), `bcdec` (Sergii Kudlai), `bc7enc` (Richard Geldreich, Jr.).
