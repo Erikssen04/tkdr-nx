@@ -88,7 +88,7 @@ static void write_blob(const char *dir, const char *name, uint32_t ptr, uint32_t
     fclose(f);
 }
 
-void web_persist(void);  // flush ms0 to IndexedDB (no-op natively)
+void web_persist(void) {}  // no-op natively (satisfies runtime/ui/*.cpp hooks)
 
 static uint32_t do_save(uint32_t p) {
     char dir[256], file[14] = {0};
