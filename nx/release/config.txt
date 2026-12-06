@@ -1,0 +1,15 @@
+# tkdr-nx 1.0 - config.txt
+# Location: sdmc:/switch/tkdr-nx/config.txt (read once at startup).
+# One KEY=VALUE per line. Deleting this file restores every default.
+
+# Internal 3D resolution multiplier (1 = 480x272 .. 4 = 1920x1088).
+# 3 docked and 2 handheld hold 60 fps at stock clocks; 4 docked needs sys-clk.
+RENDER_SCALE_DOCKED=3
+RENDER_SCALE_HANDHELD=2
+
+# Jinpachi's approximated PS3 moves (off by default; set to 1 to enable).
+TKDR_JIN_SANJIVA=0
+TKDR_JIN_INNER=0
+
+# Set to 1 to enable the R3 settings overlay (off by default).
+TKDR_OVERLAY=0

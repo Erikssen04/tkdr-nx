@@ -1,0 +1,7 @@
+# Entorno de PC (Linux) para tkdr-recomp: build nativa, ejecución headless y pruebas de F0.
+# Imagen: docker build -t tkdr-pc -f nx/docker/Dockerfile.pc nx/docker
+FROM debian:bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential cmake ninja-build python3 curl ca-certificates xz-utils nasm pkg-config rsync perl \
+      libsdl2-dev libgl-dev xvfb libgl1-mesa-dri libglx-mesa0 \
+    && rm -rf /var/lib/apt/lists/*
