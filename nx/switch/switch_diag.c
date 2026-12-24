@@ -79,7 +79,7 @@ static int s_sec_pct[NX_SEC_SLOTS];       // non-silent % of the frames pulled, 
 static uint32_t s_sec_qk[NX_SEC_SLOTS];  // frames queued by the game (all channels), in hundreds
 
 static int s_clk_tried, s_clk_cpu_ok, s_clk_gpu_ok, s_clk_emc_ok;
-static ClkrstSession s_clk_cpu, s_clk_gpu, s_clk_emc;
+static ClkrstSession s_clk;
 
 // S2.35: system telemetry (GPU load via nvhost-ctrl-gpu PMU, SoC/PCB temperatures via ts, RAM via mallinfo + svcGetInfo)
 #define TKDR_NVGPU_IOCTL_PMU_GET_GPU_LOAD 0x80044715u
@@ -377,15 +377,27 @@ static void heartbeat_report(uint64_t now, uint64_t freq) {
     if (!s_clk_tried) {
         s_clk_tried = 1;
         if (R_SUCCEEDED(clkrstInitialize())) {
-            s_clk_cpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk_cpu, PcvModuleId_CpuBus, 3));
-            s_clk_gpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk_gpu, PcvModuleId_GPU, 3));
-            s_clk_emc_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk_emc, PcvModuleId_EMC, 3));
+            s_clk_cpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_CpuBus, 3));
+            clkrstCloseSession(&s_clk);
+            s_clk_gpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_GPU, 3));
+            clkrstCloseSession(&s_clk);
+            s_clk_emc_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_EMC, 3));
+            clkrstCloseSession(&s_clk);
         }
     }
     u32 cpu_hz = 0, gpu_hz = 0, emc_hz = 0;
-    if (s_clk_cpu_ok && R_FAILED(clkrstGetClockRate(&s_clk_cpu, &cpu_hz))) cpu_hz = 0;
-    if (s_clk_gpu_ok && R_FAILED(clkrstGetClockRate(&s_clk_gpu, &gpu_hz))) gpu_hz = 0;
-    if (s_clk_emc_ok && R_FAILED(clkrstGetClockRate(&s_clk_emc, &emc_hz))) emc_hz = 0;
+    if (s_clk_cpu_ok && R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_CpuBus, 3))) {
+        clkrstGetClockRate(&s_clk, &cpu_hz);
+        clkrstCloseSession(&s_clk);
+    }
+    if (s_clk_gpu_ok && R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_GPU, 3))) {
+        clkrstGetClockRate(&s_clk, &gpu_hz);
+        clkrstCloseSession(&s_clk);
+    }
+    if (s_clk_emc_ok && R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_EMC, 3))) {
+        clkrstGetClockRate(&s_clk, &emc_hz);
+        clkrstCloseSession(&s_clk);
+    }
 
     uint32_t d_pres = pres - s_last_pres;
     uint32_t d_swaps = swaps - s_last_swaps;
