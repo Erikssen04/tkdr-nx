@@ -112,8 +112,10 @@ static void sys_telemetry_init(void) {
     }
     if (R_SUCCEEDED(tsInitialize())) {
         s_ts_ok = 1;
-        s_ts_soc_sess_ok = R_SUCCEEDED(tsOpenSession(&s_ts_soc_sess, TsDeviceCode_LocationExternal));
-        s_ts_pcb_sess_ok = R_SUCCEEDED(tsOpenSession(&s_ts_pcb_sess, TsDeviceCode_LocationInternal));
+        s_ts_soc_sess_ok = R_SUCCEEDED(tsOpenSession(&s_ts_sess, TsDeviceCode_LocationExternal));
+        if (s_ts_soc_sess_ok) tsCloseSession(&s_ts_sess);
+        s_ts_pcb_sess_ok = R_SUCCEEDED(tsOpenSession(&s_ts_sess, TsDeviceCode_LocationInternal));
+        if (s_ts_pcb_sess_ok) tsCloseSession(&s_ts_sess);
     }
 }
 
@@ -132,9 +134,13 @@ static int sys_read_temp(int is_soc, float *out_c) {
     if (!s_ts_ok) return 0;
     if (is_soc ? s_ts_soc_sess_ok : s_ts_pcb_sess_ok) {
         float t = 0.0f;
-        if (R_SUCCEEDED(tsSessionGetTemperature(is_soc ? &s_ts_soc_sess : &s_ts_pcb_sess, &t))) {
-            *out_c = t;
-            return 1;
+        if (R_SUCCEEDED(tsOpenSession(&s_ts_sess, is_soc ? TsDeviceCode_LocationExternal : TsDeviceCode_LocationInternal))) {
+            if (R_SUCCEEDED(tsSessionGetTemperature(&s_ts_sess, &t))) {
+                tsCloseSession(&s_ts_sess);
+                *out_c = t;
+                return 1;
+            }
+            tsCloseSession(&s_ts_sess);
         }
     }
     s32 ti = 0;
