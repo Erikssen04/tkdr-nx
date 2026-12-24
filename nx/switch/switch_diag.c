@@ -378,11 +378,11 @@ static void heartbeat_report(uint64_t now, uint64_t freq) {
         s_clk_tried = 1;
         if (R_SUCCEEDED(clkrstInitialize())) {
             s_clk_cpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_CpuBus, 3));
-            clkrstCloseSession(&s_clk);
+            if (s_clk_cpu_ok) clkrstCloseSession(&s_clk);
             s_clk_gpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_GPU, 3));
-            clkrstCloseSession(&s_clk);
+            if (s_clk_gpu_ok) clkrstCloseSession(&s_clk);
             s_clk_emc_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_EMC, 3));
-            clkrstCloseSession(&s_clk);
+            if (s_clk_emc_ok) clkrstCloseSession(&s_clk);
         }
     }
     u32 cpu_hz = 0, gpu_hz = 0, emc_hz = 0;
