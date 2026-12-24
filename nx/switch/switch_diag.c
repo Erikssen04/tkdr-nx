@@ -87,7 +87,7 @@ static int s_sys_tried;
 static int s_nv_gpu_ok;
 static u32 s_nv_gpu_fd;
 static int s_ts_ok, s_ts_soc_sess_ok, s_ts_pcb_sess_ok;
-static TsSession s_ts_soc_sess, s_ts_pcb_sess;
+static TsSession s_ts_sess;
 static uint64_t s_gpu_load_sum;
 static uint32_t s_gpu_load_max, s_gpu_load_n;
 
