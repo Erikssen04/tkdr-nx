@@ -79,7 +79,7 @@ static int s_sec_pct[NX_SEC_SLOTS];       // non-silent % of the frames pulled, 
 static uint32_t s_sec_qk[NX_SEC_SLOTS];  // frames queued by the game (all channels), in hundreds
 
 static int s_clk_tried, s_clk_cpu_ok, s_clk_gpu_ok, s_clk_emc_ok;
-static ClkrstSession s_clk_cpu, s_clk_gpu, s_clk_emc;
+static ClkrstSession s_clk;
 
 // S2.35: system telemetry (GPU load via nvhost-ctrl-gpu PMU, SoC/PCB temperatures via ts, RAM via mallinfo + svcGetInfo)
 #define TKDR_NVGPU_IOCTL_PMU_GET_GPU_LOAD 0x80044715u
@@ -87,7 +87,7 @@ static int s_sys_tried;
 static int s_nv_gpu_ok;
 static u32 s_nv_gpu_fd;
 static int s_ts_ok, s_ts_soc_sess_ok, s_ts_pcb_sess_ok;
-static TsSession s_ts_soc_sess, s_ts_pcb_sess;
+static TsSession s_ts_sess;
 static uint64_t s_gpu_load_sum;
 static uint32_t s_gpu_load_max, s_gpu_load_n;
 
@@ -112,8 +112,10 @@ static void sys_telemetry_init(void) {
     }
     if (R_SUCCEEDED(tsInitialize())) {
         s_ts_ok = 1;
-        s_ts_soc_sess_ok = R_SUCCEEDED(tsOpenSession(&s_ts_soc_sess, TsDeviceCode_LocationExternal));
-        s_ts_pcb_sess_ok = R_SUCCEEDED(tsOpenSession(&s_ts_pcb_sess, TsDeviceCode_LocationInternal));
+        s_ts_soc_sess_ok = R_SUCCEEDED(tsOpenSession(&s_ts_sess, TsDeviceCode_LocationExternal));
+        if (s_ts_soc_sess_ok) tsCloseSession(&s_ts_sess);
+        s_ts_pcb_sess_ok = R_SUCCEEDED(tsOpenSession(&s_ts_sess, TsDeviceCode_LocationInternal));
+        if (s_ts_pcb_sess_ok) tsCloseSession(&s_ts_sess);
     }
 }
 
@@ -132,9 +134,13 @@ static int sys_read_temp(int is_soc, float *out_c) {
     if (!s_ts_ok) return 0;
     if (is_soc ? s_ts_soc_sess_ok : s_ts_pcb_sess_ok) {
         float t = 0.0f;
-        if (R_SUCCEEDED(tsSessionGetTemperature(is_soc ? &s_ts_soc_sess : &s_ts_pcb_sess, &t))) {
-            *out_c = t;
-            return 1;
+        if (R_SUCCEEDED(tsOpenSession(&s_ts_sess, is_soc ? TsDeviceCode_LocationExternal : TsDeviceCode_LocationInternal))) {
+            if (R_SUCCEEDED(tsSessionGetTemperature(&s_ts_sess, &t))) {
+                tsCloseSession(&s_ts_sess);
+                *out_c = t;
+                return 1;
+            }
+            tsCloseSession(&s_ts_sess);
         }
     }
     s32 ti = 0;
@@ -377,15 +383,27 @@ static void heartbeat_report(uint64_t now, uint64_t freq) {
     if (!s_clk_tried) {
         s_clk_tried = 1;
         if (R_SUCCEEDED(clkrstInitialize())) {
-            s_clk_cpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk_cpu, PcvModuleId_CpuBus, 3));
-            s_clk_gpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk_gpu, PcvModuleId_GPU, 3));
-            s_clk_emc_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk_emc, PcvModuleId_EMC, 3));
+            s_clk_cpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_CpuBus, 3));
+            if (s_clk_cpu_ok) clkrstCloseSession(&s_clk);
+            s_clk_gpu_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_GPU, 3));
+            if (s_clk_gpu_ok) clkrstCloseSession(&s_clk);
+            s_clk_emc_ok = R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_EMC, 3));
+            if (s_clk_emc_ok) clkrstCloseSession(&s_clk);
         }
     }
     u32 cpu_hz = 0, gpu_hz = 0, emc_hz = 0;
-    if (s_clk_cpu_ok && R_FAILED(clkrstGetClockRate(&s_clk_cpu, &cpu_hz))) cpu_hz = 0;
-    if (s_clk_gpu_ok && R_FAILED(clkrstGetClockRate(&s_clk_gpu, &gpu_hz))) gpu_hz = 0;
-    if (s_clk_emc_ok && R_FAILED(clkrstGetClockRate(&s_clk_emc, &emc_hz))) emc_hz = 0;
+    if (s_clk_cpu_ok && R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_CpuBus, 3))) {
+        clkrstGetClockRate(&s_clk, &cpu_hz);
+        clkrstCloseSession(&s_clk);
+    }
+    if (s_clk_gpu_ok && R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_GPU, 3))) {
+        clkrstGetClockRate(&s_clk, &gpu_hz);
+        clkrstCloseSession(&s_clk);
+    }
+    if (s_clk_emc_ok && R_SUCCEEDED(clkrstOpenSession(&s_clk, PcvModuleId_EMC, 3))) {
+        clkrstGetClockRate(&s_clk, &emc_hz);
+        clkrstCloseSession(&s_clk);
+    }
 
     uint32_t d_pres = pres - s_last_pres;
     uint32_t d_swaps = swaps - s_last_swaps;
